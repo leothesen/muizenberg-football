@@ -90,7 +90,9 @@ export async function settlementContextFor(fixtureId: string): Promise<Settlemen
  * A score already sitting on the fixture. Normally null — the settlement is what puts
  * it there — but a replayed fixture may have had one written by hand or by a seed.
  */
-async function recordedScoreFor(fixtureId: string): Promise<{ a: number; b: number } | null> {
+export async function recordedScoreFor(
+  fixtureId: string,
+): Promise<{ a: number; b: number } | null> {
   const rows = await db()
     .select({ side: fixtureTeams.side, goals: fixtureTeams.goals })
     .from(fixtureTeams)
@@ -103,7 +105,7 @@ async function recordedScoreFor(fixtureId: string): Promise<{ a: number; b: numb
   return { a, b };
 }
 
-async function selectedForFixture(fixtureId: string): Promise<SelectedRow[]> {
+export async function selectedForFixture(fixtureId: string): Promise<SelectedRow[]> {
   const rows = await db()
     .select({
       player_id: teamPlayers.player_id,
@@ -132,7 +134,7 @@ interface Profile {
   rating: number;
 }
 
-async function playerProfiles(playerIds: string[]): Promise<Map<string, Profile>> {
+export async function playerProfiles(playerIds: string[]): Promise<Map<string, Profile>> {
   if (playerIds.length === 0) return new Map();
 
   const rows = await db()
@@ -157,7 +159,7 @@ async function playerProfiles(playerIds: string[]): Promise<Map<string, Profile>
   );
 }
 
-async function submittedReportsFor(fixtureId: string): Promise<SubmittedReport[]> {
+export async function submittedReportsFor(fixtureId: string): Promise<SubmittedReport[]> {
   const rows = await submittedReports(fixtureId);
 
   return rows.map((row) => ({
