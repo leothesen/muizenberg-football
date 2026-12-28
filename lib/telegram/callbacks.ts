@@ -1,4 +1,5 @@
 import type { RsvpStatus } from "@/domain/types";
+import type { YearQuestion } from "@/domain/year-review";
 
 /**
  * Callback data codec.
@@ -58,7 +59,26 @@ export type CallbackAction =
   | { kind: "doubt"; fixtureId: string }
   /** "Your name and emoji" — the discoverable half of /name and /emoji. */
   | { kind: "identity" }
+  // The three buttons under the end-of-year album. The year is carried because the
+  // buttons outlive it: "My 2026" still means 2026 in March.
+  | { kind: "yearCard"; year: number }
+  | { kind: "yearVote"; year: number; ballot: YearBallot }
+  /** One answer on the ballot. No player means "skip this one". */
+  | { kind: "yearPick"; year: number; question: YearQuestion; playerId: string | null }
   | { kind: "noop" };
+
+/** The three votes about this year, or the prediction about the next one. */
+export type YearBallot = "votes" | "prediction";
+
+const YEAR_QUESTION_CODES: Record<YearQuestion, string> = {
+  goal: "g",
+  improved: "i",
+  firstPick: "f",
+  next: "n",
+};
+const YEAR_QUESTION_BY_CODE: Record<string, YearQuestion> = Object.fromEntries(
+  Object.entries(YEAR_QUESTION_CODES).map(([k, v]) => [v, k as YearQuestion]),
+);
 
 export type FlairField = "goals" | "headedGoals" | "assists" | "nutmegs" | "tackles" | "saves";
 
@@ -161,6 +181,12 @@ function build(action: CallbackAction): string {
       return `w:${action.fixtureId}`;
     case "identity":
       return "e";
+    case "yearCard":
+      return `o:${action.year}:c`;
+    case "yearVote":
+      return `o:${action.year}:${action.ballot === "votes" ? "v" : "p"}`;
+    case "yearPick":
+      return `g:${action.year}:${YEAR_QUESTION_CODES[action.question]}:${action.playerId ?? "-"}`;
     case "noop":
       return "-";
   }
@@ -243,6 +269,21 @@ export function decodeCallback(data: string): CallbackAction | null {
     case "b": {
       const fixtureId = parts[1];
       return fixtureId ? { kind: "ball", fixtureId } : null;
+    }
+    case "o": {
+      const year = Number(parts[1]);
+      if (!Number.isInteger(year)) return null;
+      if (parts[2] === "c") return { kind: "yearCard", year };
+      if (parts[2] === "v") return { kind: "yearVote", year, ballot: "votes" };
+      if (parts[2] === "p") return { kind: "yearVote", year, ballot: "prediction" };
+      return null;
+    }
+    case "g": {
+      const year = Number(parts[1]);
+      const question = YEAR_QUESTION_BY_CODE[parts[2] ?? ""];
+      const choice = parts[3];
+      if (!Number.isInteger(year) || !question || !choice) return null;
+      return { kind: "yearPick", year, question, playerId: choice === "-" ? null : choice };
     }
     case "e":
       return { kind: "identity" };

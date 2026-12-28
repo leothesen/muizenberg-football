@@ -27,11 +27,13 @@ export class EmulatorTransport implements TelegramTransport {
       .returning({ id: telegramEmulatorMessages.id });
 
     // Enough of a Message for callers that store a message_id and edit it later.
-    return {
+    const message = {
       message_id: row!.id,
       date: Math.floor(Date.now() / 1000),
       chat: { id: numeric(params.chat_id) ?? 0, type: "supergroup" },
-    } as T;
+    };
+    // An album is the one send that answers with a list.
+    return (method === "sendMediaGroup" ? [message] : message) as T;
   }
 }
 

@@ -2,6 +2,7 @@ import { createElement, type ReactElement } from "react";
 import type { PickedTeams } from "@/domain/teams";
 import { teamSheetProps } from "@/lib/og/props";
 import { TeamSheetImage, teamSheetSize } from "@/lib/og/team-sheet-image";
+import { MyYearImage, YEAR_IMAGE_SIZE, type MyYearProps } from "@/lib/og/year-review-image";
 import type { ImageSize } from "@/lib/og/layout";
 import { renderPng } from "@/lib/og/render";
 import { blankCardScene, leaderboardScene, playerCardScene, welcomeScene } from "@/lib/og/scenes";
@@ -29,6 +30,8 @@ export interface PictureDeps {
    * nothing, so there is no query to fail and no "this player has no data" case.
    */
   welcome(): Illustration;
+  /** One person's year, for the button under the end-of-year album. */
+  myYear(props: MyYearProps): Illustration;
   /** The sheet as it stands, for redrawing it when somebody joins late. */
   teamSheet(params: { teams: PickedTeams; kickoffAt: Date; venue: string }): Illustration;
 }
@@ -47,6 +50,9 @@ export function livePictureDeps(): PictureDeps {
     },
     welcome() {
       return welcomeScene();
+    },
+    myYear(props) {
+      return { element: createElement(MyYearImage, props), size: YEAR_IMAGE_SIZE };
     },
     teamSheet(params) {
       const props = teamSheetProps(params);

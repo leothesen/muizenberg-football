@@ -1,8 +1,10 @@
-import { and, asc, desc, eq, gt, inArray, isNull, lte } from "drizzle-orm";
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { fixtures, seasons } from "@/lib/db/schema";
 import type { Venue } from "@/domain/venues";
-import { scheduleFor } from "@/domain/schedule";
+import { LEAGUE_TIMEZONE, scheduleFor } from "@/domain/schedule";
+import { leagueYear } from "@/domain/year-review";
 import type { FixtureRow } from "./mappers";
 
 export type SeasonRow = typeof seasons.$inferSelect;
@@ -13,30 +15,64 @@ export async function currentSeason(): Promise<SeasonRow | null> {
   return row ?? null;
 }
 
-/** There must always be a season to hang fixtures off; make one if there is not. */
+/**
+ * The season for the year it is now, opening it if the year has just turned.
+ *
+ * One season is one calendar year, so the end-of-year review sums up exactly one of
+ * them. Ratings belong to the player and are not touched: a new season empties the
+ * table and nothing else.
+ *
+ * `now` is always the time it is, never the kickoff being booked. A January game
+ * called in December would otherwise end the season before its last games and its
+ * review. That game goes in the old season and is moved across when the new one opens.
+ */
 export async function ensureSeason(now: Date): Promise<SeasonRow> {
   const existing = await currentSeason();
-  if (existing) return existing;
+  const year = leagueYear(now);
+  if (existing && Number(existing.started_on.slice(0, 4)) >= year) return existing;
 
-  const year = now.getUTCFullYear();
-  const [created] = await db()
-    .insert(seasons)
-    .values({
-      name: `${seasonNameFor(now)} ${year}`,
-      started_on: now.toISOString().slice(0, 10),
-    })
-    .returning();
+  const opened = await db().transaction(async (tx) => {
+    if (existing) {
+      const closed = await tx
+        .update(seasons)
+        .set({ ended_on: `${year - 1}-12-31` })
+        .where(and(eq(seasons.id, existing.id), isNull(seasons.ended_on)))
+        .returning({ id: seasons.id });
+      // Somebody else turned the year over first.
+      if (closed.length === 0) return null;
+    }
 
-  return created!;
-}
+    const [created] = await tx
+      .insert(seasons)
+      .values({
+        name: String(year),
+        started_on: existing
+          ? `${year}-01-01`
+          : formatInTimeZone(now, LEAGUE_TIMEZONE, "yyyy-MM-dd"),
+      })
+      .returning();
 
-/** Southern hemisphere seasons, since the league is in Cape Town. */
-function seasonNameFor(now: Date): string {
-  const month = now.getUTCMonth();
-  if (month <= 1 || month === 11) return "Summer";
-  if (month <= 4) return "Autumn";
-  if (month <= 7) return "Winter";
-  return "Spring";
+    if (existing) {
+      await tx
+        .update(fixtures)
+        .set({ season_id: created!.id })
+        .where(
+          and(
+            eq(fixtures.season_id, existing.id),
+            gte(
+              fixtures.kickoff_at,
+              fromZonedTime(`${year}-01-01T00:00:00`, LEAGUE_TIMEZONE).toISOString(),
+            ),
+          ),
+        );
+    }
+
+    return created!;
+  });
+
+  const season = opened ?? (await currentSeason());
+  if (!season) throw new Error(`could not open a season for ${year}`);
+  return season;
 }
 
 export async function fixtureById(id: string): Promise<FixtureRow | null> {
@@ -170,8 +206,9 @@ export async function ensureFixture(params: {
  */
 export async function bookFixture(
   kickoffAt: Date,
+  now: Date,
 ): Promise<{ fixture: FixtureRow; created: boolean }> {
-  const season = await ensureSeason(kickoffAt);
+  const season = await ensureSeason(now);
 
   return ensureFixture({
     seasonId: season.id,

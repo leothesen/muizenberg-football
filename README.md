@@ -29,6 +29,15 @@ a human being busy on a Monday.
 | **Next day, 11:00**      | The score is agreed from what people reported, ratings move, badges are handed out, and the match report goes to the group — and holds the pin until the next poll on Sunday, because it is what everybody argues about for the next two days.                                                                                 |
 | **Sun 09:00**            | The season table goes up, once a week and unpinned. Nothing is posted until a game has actually produced a result — a table where everyone is still on the 65 they started with is a list of names, not a standing.                                                                                                            |
 
+Once a year, on 30 December at 10:00, the group gets the year as an album of five pictures:
+the numbers, the player of the season (whoever tops the table), the honours, the night of
+the year and the final standings. A message under it has three buttons: vote (goal of the
+year, most improved, first pick), see your own year, and call next year's winner. Answers
+are private. The results go up on 2 January.
+
+A season is a calendar year. The new one opens by itself on 1 January: the table starts
+empty and ratings carry over.
+
 Only the first two rows and the last are fixed to a weekday. Everything else works out for itself
 whether today is the day, by reading the fixture — which is what lets the night move
 without a redeploy.

@@ -49,6 +49,14 @@
     {
       "path": "/api/cron/table/post",
       "schedule": "0 7 * * 0"
+    },
+    {
+      "path": "/api/cron/year/review",
+      "schedule": "0 8 30 12 *"
+    },
+    {
+      "path": "/api/cron/year/results",
+      "schedule": "0 8 2 1 *"
     }
   ]
 }

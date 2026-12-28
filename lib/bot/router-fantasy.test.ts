@@ -443,6 +443,9 @@ describe("with pictures wired in", () => {
         rendered.push("leaderboard");
         return { element: createElement("div"), size: { width: 10, height: 10 } };
       },
+      myYear() {
+        throw new Error("not drawn in these tests");
+      },
       welcome() {
         rendered.push("welcome");
         return { element: createElement("div"), size: { width: 10, height: 10 } };
