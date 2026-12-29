@@ -38,6 +38,7 @@ import {
   timestamp,
   numeric,
   foreignKey,
+  primaryKey,
   smallint,
   date,
   jsonb,
@@ -557,6 +558,40 @@ export const nightPolls = pgTable("night_polls", {
     .defaultNow()
     .notNull(),
 });
+
+export const yearReviews = pgTable("year_reviews", {
+  year: smallint().primaryKey().notNull(),
+  season_id: uuid("season_id")
+    .notNull()
+    .references(() => seasons.id, { onDelete: "cascade" }),
+  chat_id: bigint("chat_id", { mode: "number" }).notNull(),
+  message_id: bigint("message_id", { mode: "number" }),
+  closed_at: timestamp("closed_at", { withTimezone: true, mode: "string" }),
+  created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
+    .defaultNow()
+    .notNull(),
+});
+
+export const yearVotes = pgTable(
+  "year_votes",
+  {
+    year: smallint()
+      .notNull()
+      .references(() => yearReviews.year, { onDelete: "cascade" }),
+    // See domain/year-review.ts.
+    question: text().notNull(),
+    voter_id: uuid("voter_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    choice_id: uuid("choice_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.year, table.question, table.voter_id] })],
+);
 
 export const botState = pgTable("bot_state", {
   key: text().primaryKey().notNull(),

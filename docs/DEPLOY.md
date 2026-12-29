@@ -243,19 +243,21 @@ Vercel picks these up from `vercel.json`. All times are **UTC**, and the league 
 in `Africa/Johannesburg` (UTC+2), so the schedule reads two hours earlier than it
 happens:
 
-| Path                              | UTC           | Local       | Fires when                                               |
-| --------------------------------- | ------------- | ----------- | -------------------------------------------------------- |
-| `/api/cron/keepalive`             | `0 5 * * *`   | Daily 07:00 | Always                                                   |
-| `/api/cron/nights/ask`            | `0 6 * * 1`   | Mon 08:00   | Always — posts the which-night poll                      |
-| `/api/cron/nights/resolve`        | `0 7 * * 2`   | Tue 09:00   | Always — books the week, posts the squad list            |
-| `/api/cron/rsvp/open`             | `0 14 * * *`  | Daily 16:00 | The day before a kickoff that has no squad list yet      |
-| `/api/cron/rsvp/nudge`            | `0 7 * * *`   | Daily 09:00 | Within 18h of a kickoff                                  |
-| `/api/cron/teams/pick`            | `0 10 * * *`  | Daily 12:00 | Once that fixture's RSVP has closed                      |
-| `/api/cron/reports/ask`           | `30 16 * * *` | Daily 18:30 | 1h+ after a kickoff                                      |
-| `/api/cron/reports/ask-late`      | `0 18 * * *`  | Daily 20:00 | 1h+ after a later kickoff nobody's been asked about yet  |
-| `/api/cron/reports/remind`        | `0 19 * * *`  | Daily 21:00 | Private reminder to anyone on the sheet who hasn't filed |
-| `/api/cron/reports/remind?last=1` | `30 6 * * *`  | Daily 08:30 | The same, as a last call before results                  |
-| `/api/cron/results/settle`        | `0 9 * * *`   | Daily 11:00 | 12h+ after a kickoff                                     |
+| Path                              | UTC           | Local        | Fires when                                               |
+| --------------------------------- | ------------- | ------------ | -------------------------------------------------------- |
+| `/api/cron/keepalive`             | `0 5 * * *`   | Daily 07:00  | Always                                                   |
+| `/api/cron/nights/ask`            | `0 6 * * 1`   | Mon 08:00    | Always — posts the which-night poll                      |
+| `/api/cron/nights/resolve`        | `0 7 * * 2`   | Tue 09:00    | Always — books the week, posts the squad list            |
+| `/api/cron/rsvp/open`             | `0 14 * * *`  | Daily 16:00  | The day before a kickoff that has no squad list yet      |
+| `/api/cron/rsvp/nudge`            | `0 7 * * *`   | Daily 09:00  | Within 18h of a kickoff                                  |
+| `/api/cron/teams/pick`            | `0 10 * * *`  | Daily 12:00  | Once that fixture's RSVP has closed                      |
+| `/api/cron/reports/ask`           | `30 16 * * *` | Daily 18:30  | 1h+ after a kickoff                                      |
+| `/api/cron/reports/ask-late`      | `0 18 * * *`  | Daily 20:00  | 1h+ after a later kickoff nobody's been asked about yet  |
+| `/api/cron/reports/remind`        | `0 19 * * *`  | Daily 21:00  | Private reminder to anyone on the sheet who hasn't filed |
+| `/api/cron/reports/remind?last=1` | `30 6 * * *`  | Daily 08:30  | The same, as a last call before results                  |
+| `/api/cron/results/settle`        | `0 9 * * *`   | Daily 11:00  | 12h+ after a kickoff                                     |
+| `/api/cron/year/review`           | `0 8 30 12 *` | 30 Dec 10:00 | Once a year, if any game had an agreed score             |
+| `/api/cron/year/results`          | `0 8 2 1 *`   | 2 Jan 10:00  | Once, if anybody voted under the review                  |
 
 The two `nights/*` jobs are the only ones still pinned to a weekday, and that is
 correct: the _game_ moves, but the _asking_ is weekly and needs a fixed day or there
@@ -281,7 +283,13 @@ Two limits apply, and both are survivable here:
   14:00 and 14:59.** The schedule has hours of slack between each step, so this
   changes nothing — but do not tighten the gaps on the assumption the times are exact.
 
-### The keepalive is now only a canary
+### Rehearsing the end-of-year album
+
+Send the bot `/rehearse` in a private chat. It sends you the album and buttons exactly as
+30 December will, without posting to the group or using up the real post. It is not in
+`/help`, because it gives the album away.
+
+### The keepalive also starts the new season
 
 It was added because a Supabase Free project paused after a week without queries and
 had to be restored **by hand** from the dashboard — a silent failure that would have
@@ -291,8 +299,9 @@ shown up as the Tuesday poll simply never appearing.
 the next query wakes it automatically; nothing has to be restored. So the keepalive no
 longer protects against anything, and it is kept for one smaller reason: it is a
 daily, trivial round trip to the database, and if it is red in the Vercel logs then
-nothing else is going to work either. Delete it if you would rather have one less
-cron — nothing depends on it.
+nothing else is going to work either. It also opens the new season on 1 January, so do
+not delete it: without it the old table stays up until the first game of the year is
+booked.
 
 ## Working on it locally
 

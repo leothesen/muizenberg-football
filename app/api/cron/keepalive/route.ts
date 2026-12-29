@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { syncCommands } from "@/lib/bot/registration";
 import { cronRequestIsAuthorised } from "@/lib/cron-auth";
+import { ensureSeason } from "@/lib/repo/fixtures";
 import { ping } from "@/lib/repo/health";
 import { telegramClient } from "@/lib/telegram/factory";
 
@@ -8,8 +9,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Daily: touch the database so it does not fall asleep, and tell Telegram what the
- * commands are.
+ * Daily: touch the database so it does not fall asleep, start the new season when the
+ * year turns, and tell Telegram what the commands are.
  *
  * Supabase pauses a free project after a week without user queries, and a paused
  * project does not wake on the next request — somebody has to restore it by hand
@@ -37,6 +38,10 @@ export async function GET(request: Request): Promise<Response> {
   // Telegram outage must not be allowed to cost the league its Tuesday poll.
   const players = await ping();
 
+  // On New Year's Day this is what opens the new season, so the table does not wait
+  // for the first booking of January to start again.
+  const season = await ensureSeason(new Date());
+
   let commands = "synced";
   try {
     await syncCommands(telegramClient());
@@ -48,5 +53,5 @@ export async function GET(request: Request): Promise<Response> {
     commands = `failed: ${error instanceof Error ? error.message : String(error)}`;
   }
 
-  return NextResponse.json({ ok: true, players, commands });
+  return NextResponse.json({ ok: true, players, season: season.name, commands });
 }

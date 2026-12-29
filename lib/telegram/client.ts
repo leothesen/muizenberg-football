@@ -179,6 +179,30 @@ export class TelegramClient {
     return this.transport.call("sendPhoto", clean({ ...params }));
   }
 
+  /**
+   * Several photos as one swipeable album. Between two and ten, and no buttons:
+   * Telegram has nowhere to put them on an album.
+   *
+   * The caption goes on the first photo, which is what makes it the album's own.
+   */
+  sendMediaGroup(params: {
+    chat_id: number | string;
+    photos: Uint8Array[];
+    caption: string;
+  }): Promise<TelegramMessage[]> {
+    const names = params.photos.map((_, index) => `photo${index + 1}`);
+
+    return this.transport.call("sendMediaGroup", {
+      chat_id: params.chat_id,
+      media: names.map((name, index) => ({
+        type: "photo",
+        media: `attach://${name}`,
+        ...(index === 0 ? { caption: params.caption, parse_mode: "HTML" } : {}),
+      })),
+      ...Object.fromEntries(names.map((name, index) => [name, params.photos[index]])),
+    });
+  }
+
   answerInlineQuery(params: AnswerInlineQueryParams): Promise<true> {
     return this.transport.call("answerInlineQuery", clean({ ...params }));
   }

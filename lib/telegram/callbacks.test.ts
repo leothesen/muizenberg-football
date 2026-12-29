@@ -75,3 +75,21 @@ describe("callback data", () => {
     expect(decodeCallback(encodeCallback({ kind: "myCard" }))).toEqual({ kind: "myCard" });
   });
 });
+
+describe("the end-of-year buttons", () => {
+  const playerId = "123e4567-e89b-12d3-a456-426614174000";
+
+  it.each([
+    { kind: "yearCard", year: 2026 },
+    { kind: "yearVote", year: 2026, ballot: "votes" },
+    { kind: "yearVote", year: 2026, ballot: "prediction" },
+    { kind: "yearPick", year: 2026, question: "firstPick", playerId },
+    { kind: "yearPick", year: 2026, question: "next", playerId: null },
+  ] as const)("round-trips $kind", (action) => {
+    expect(decodeCallback(encodeCallback(action))).toEqual(action);
+  });
+
+  it.each(["o:", "o:2026:z", "g:2026:z:1", "g:x:g:1", "g:2026:g"])("refuses %s", (data) => {
+    expect(decodeCallback(data)).toBeNull();
+  });
+});

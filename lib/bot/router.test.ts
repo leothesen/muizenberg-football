@@ -686,6 +686,9 @@ describe("RSVP buttons", () => {
         async leaderboard() {
           return null;
         },
+        myYear() {
+          throw new Error("not drawn in these tests");
+        },
         welcome() {
           return { element: createElement("div"), size: { width: 10, height: 10 } };
         },

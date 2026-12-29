@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { leagueChatId, optionalEnv } from "@/lib/env";
 import { handleUpdate, updateKind } from "@/lib/bot/router";
 import { liveServices } from "@/lib/bot/services";
+import { liveYearDeps } from "@/lib/bot/year-review-handler";
 import { liveReportDeps } from "@/lib/bot/report-services";
 import { liveFantasyDeps } from "@/lib/bot/fantasy-services";
 import { livePictureDeps } from "@/lib/bot/pictures";
@@ -55,6 +56,7 @@ export async function POST(request: Request): Promise<Response> {
         services: liveServices(),
         reports: liveReportDeps(),
         fantasy: liveFantasyDeps(),
+        years: liveYearDeps(),
         pictures: livePictureDeps(),
         nights: { toggleNightVote, votesForWeek, toggleTimeVote, timeVotesForWeek, nightPoll },
         fixtures: { bookFixture, attachRsvpMessage },

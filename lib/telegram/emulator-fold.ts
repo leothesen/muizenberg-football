@@ -100,6 +100,29 @@ export function foldEmulator(rows: EmulatorRow[]): EmulatorView {
         break;
       }
 
+      case "sendMediaGroup": {
+        // One call, several messages, as in Telegram. The first keeps the row's id.
+        const media = (params.media ?? []) as { media?: unknown; caption?: unknown }[];
+        media.forEach((item, index) => {
+          const id = row.id + index / 100;
+          byId.set(id, {
+            id,
+            chatId: row.chat_id,
+            kind: "photo",
+            text: str(item.caption),
+            keyboard: [],
+            ephemeralFor: null,
+            createdAt: row.created_at,
+            editedAt: null,
+            reaction: null,
+            pinned: false,
+            photoNote: str(params[str(item.media).replace("attach://", "")]),
+          });
+          order.push(id);
+        });
+        break;
+      }
+
       case "editMessageText":
       case "editEphemeralMessageText": {
         const target = row.target_message_id;

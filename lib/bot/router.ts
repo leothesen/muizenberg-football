@@ -54,6 +54,7 @@ import {
   timeVoteTooDark,
 } from "./night-poll";
 import type { FantasyDeps } from "./fantasy-services";
+import { handleYearAction, rehearseYear, type YearDeps } from "./year-review-handler";
 import { captionFor, sendIllustrated, type Illustration } from "./illustrate";
 import type { PictureDeps } from "./pictures";
 import {
@@ -95,6 +96,8 @@ export interface BotContext {
   leagueChatId?: number;
   /** Absent in tests that do not exercise the invite link. */
   invites?: InviteDeps;
+  /** Absent in tests that do not exercise the end-of-year review. */
+  years?: YearDeps;
   /** Absent in tests that do not exercise somebody calling an ad hoc game. */
   fixtures?: FixtureDeps;
 }
@@ -139,7 +142,7 @@ export interface NightDeps {
  * nothing else in the router has.
  */
 export interface FixtureDeps {
-  bookFixture(kickoffAt: Date): Promise<{ fixture: FixtureRow; created: boolean }>;
+  bookFixture(kickoffAt: Date, now: Date): Promise<{ fixture: FixtureRow; created: boolean }>;
   attachRsvpMessage(fixtureId: string, chatId: number, messageId: number): Promise<void>;
 }
 
@@ -402,6 +405,18 @@ async function handleCommand(
     case "name":
     case "emoji":
       await handleIdentity(ctx, message, command, text);
+      return;
+
+    // Left out of /help on purpose: it gives the end-of-year album away. In the group it
+    // falls through to silence, like any other command that is not ours.
+    case "rehearse":
+      if (message.chat.type === "private" && ctx.years && ctx.pictures) {
+        await rehearseYear(
+          { client: ctx.client, years: ctx.years, pictures: ctx.pictures },
+          message.chat.id,
+          ctx.now,
+        );
+      }
       return;
 
     default:
@@ -796,7 +811,7 @@ async function handleGame(ctx: BotContext, message: TelegramMessage, text: strin
 
   if (!ctx.fixtures) return;
 
-  const { fixture, created } = await ctx.fixtures.bookFixture(parsed.kickoffAt);
+  const { fixture, created } = await ctx.fixtures.bookFixture(parsed.kickoffAt, ctx.now);
   const chatId =
     message.chat.type === "private" ? (fixture.rsvp_chat_id ?? message.chat.id) : message.chat.id;
 
@@ -1174,6 +1189,20 @@ async function handleCallbackQuery(
     } else {
       await handleReportAction(reportCtx, query, action, player.id);
     }
+    return;
+  }
+
+  if (
+    (action.kind === "yearCard" || action.kind === "yearVote" || action.kind === "yearPick") &&
+    ctx.years
+  ) {
+    const { player } = await ctx.services.ensurePlayer(query.from);
+    await handleYearAction(
+      { client: ctx.client, years: ctx.years, pictures: ctx.pictures },
+      query,
+      action,
+      player.id,
+    );
     return;
   }
 
