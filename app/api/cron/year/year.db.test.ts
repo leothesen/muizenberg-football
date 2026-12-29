@@ -68,7 +68,12 @@ const people = () =>
   );
 
 let update = 1000;
-async function tap(who: Person, data: string, messageId = 1) {
+async function tap(
+  who: Person,
+  data: string,
+  messageId = 1,
+  chat = { id: CHAT, type: "supergroup" },
+) {
   update += 1;
   await webhook(
     new Request("http://localhost/webhook", {
@@ -78,7 +83,7 @@ async function tap(who: Person, data: string, messageId = 1) {
         callback_query: {
           id: String(update),
           from: { id: Number(who.telegram_user_id), is_bot: false, first_name: who.first_name },
-          message: { message_id: messageId, date: 0, chat: { id: CHAT, type: "supergroup" } },
+          message: { message_id: messageId, date: 0, chat },
           chat_instance: "1",
           data,
         },
@@ -192,6 +197,88 @@ describe("the buttons", () => {
     expect(card.params.ephemeral_message_parameters).toMatchObject({
       receiver_user_id: Number(me!.telegram_user_id),
     });
+  });
+});
+
+describe("/rehearse", () => {
+  const dm = (who: Person) => ({ id: Number(who.telegram_user_id), type: "private" });
+
+  async function rehearse(who: Person, chat = dm(who)) {
+    update += 1;
+    await webhook(
+      new Request("http://localhost/webhook", {
+        method: "POST",
+        body: JSON.stringify({
+          update_id: update,
+          message: {
+            message_id: 5,
+            date: 0,
+            chat,
+            from: { id: Number(who.telegram_user_id), is_bot: false, first_name: who.first_name },
+            text: "/rehearse",
+          },
+        }),
+      }),
+    );
+  }
+
+  it("sends the real thing to one private chat, and leaves the real post to come", async () => {
+    const [me] = await people();
+    await rehearse(me!);
+
+    const sent = await calls();
+    expect(sent.map((c) => c.method)).toEqual(["sendMediaGroup", "sendMessage", "sendMessage"]);
+    expect(sent.every((c) => c.params.chat_id === dm(me!).id)).toBe(true);
+    expect(sent[2]!.params.text).toContain("That was a rehearsal");
+    expect(await rawQuery("select 1 from year_reviews")).toHaveLength(0);
+
+    expect(await run(postReview)).toMatchObject({ ok: true, year: 2026 });
+    expect((await last("sendMediaGroup")).params.chat_id).toBe(CHAT);
+  });
+
+  it("has buttons that work but file nothing, in ordinary messages", async () => {
+    const [me, other] = await people();
+    await rehearse(me!);
+    await tap(me!, "o:2026:v", 1, dm(me!));
+    const ballot = await last("sendMessage");
+    expect(ballot.params.text).toContain("1 of 3");
+    expect(ballot.params.ephemeral_message_parameters).toBeUndefined();
+
+    for (const q of ["g", "i", "f"]) {
+      await tap(me!, `g:2026:${q}:${other!.id}`, ballot.id, dm(me!));
+    }
+    expect((await last("editMessageText")).params.text).toContain("weren't saved");
+    expect(await rawQuery("select 1 from year_votes")).toHaveLength(0);
+
+    await tap(me!, "o:2026:c", 1, dm(me!));
+    const card = await last("sendPhoto");
+    expect(card.params.photo).toMatch(/^data:image\/png/);
+    expect(card.params.ephemeral_message_parameters).toBeUndefined();
+  });
+
+  it("says nothing in the group", async () => {
+    const [me] = await people();
+    await rehearse(me!, { id: CHAT, type: "supergroup" });
+    expect(await calls()).toHaveLength(0);
+  });
+
+  it("says so when the pictures fail", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const real = EmulatorTransport.prototype.call;
+    vi.spyOn(EmulatorTransport.prototype, "call").mockImplementation(async function (
+      this: EmulatorTransport,
+      method: string,
+      params: Record<string, unknown>,
+    ) {
+      if (method === "sendMediaGroup") throw new TelegramApiError(method, 400, "Bad album");
+      return real.call(this, method, params) as never;
+    } as never);
+
+    const [me] = await people();
+    await rehearse(me!);
+    const text = String((await last("sendMessage")).params.text);
+    expect(text).toContain("The pictures failed");
+    expect(text).toContain("Bad album");
   });
 });
 

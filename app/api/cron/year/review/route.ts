@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { leagueYear } from "@/domain/year-review";
-import { yearCaption, yearInviteKeyboard, yearInviteMessage } from "@/lib/bot/year-review";
+import { yearInviteKeyboard, yearInviteMessage } from "@/lib/bot/year-review";
+import { sendYearAlbum } from "@/lib/bot/year-review-post";
 import { cronRequestIsAuthorised } from "@/lib/cron-auth";
 import { leagueChatId } from "@/lib/env";
 import { renderPng } from "@/lib/og/render";
-import { YEAR_IMAGE_SIZE, yearReviewImages } from "@/lib/og/year-review-image";
 import { currentSeason } from "@/lib/repo/fixtures";
 import { playerNames } from "@/lib/repo/stats";
 import {
@@ -57,26 +57,11 @@ export async function GET(request: Request): Promise<Response> {
   const claimed = await claimYearReview({ year, seasonId: season.id, chatId });
 
   if (claimed) {
-    const caption = yearCaption(review);
     try {
-      await postAlbum();
+      await sendYearAlbum({ client, render: renderPng }, chatId, review);
     } catch (error) {
       await releaseYearReview(year);
       throw error;
-    }
-
-    async function postAlbum() {
-      try {
-        const photos: Uint8Array[] = [];
-        for (const element of yearReviewImages(review)) {
-          photos.push(await renderPng(element, YEAR_IMAGE_SIZE));
-        }
-        await client.sendMediaGroup({ chat_id: chatId!, photos, caption });
-      } catch (error) {
-        // The words still go out if the pictures cannot.
-        console.error("[year review] album failed, sending text", error);
-        await client.sendMessage({ chat_id: chatId!, text: caption, parse_mode: "HTML" });
-      }
     }
   } else {
     // Already posted. The only thing worth coming back for is a run that got the

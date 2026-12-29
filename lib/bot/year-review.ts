@@ -175,6 +175,15 @@ export function notPlayedMessage(year: number): string {
 /** A tie wider than this is a tie, not a list of winners. */
 const TIE_NAMES_SHOWN = 3;
 
+/** The last message of a rehearsal. A failure is spelled out: finding it is the point. */
+export function rehearsalNote(failure: unknown): string {
+  if (failure) {
+    const reason = failure instanceof Error ? failure.message : String(failure);
+    return `⚠️ ${bold("The pictures failed")}, so the words went out on their own.\n\n${escapeHtml(reason.slice(0, 500))}`;
+  }
+  return `🎬 ${bold("That was a rehearsal.")} Only you got it, and no votes are saved from it. Try the buttons.`;
+}
+
 /** 2 January. Counts only: who voted for whom stays private. */
 export function yearResultsMessage(
   year: number,

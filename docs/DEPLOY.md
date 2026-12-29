@@ -283,6 +283,12 @@ Two limits apply, and both are survivable here:
   14:00 and 14:59.** The schedule has hours of slack between each step, so this
   changes nothing — but do not tighten the gaps on the assumption the times are exact.
 
+### Rehearsing the end-of-year album
+
+Send the bot `/rehearse` in a private chat. It sends you the album and buttons exactly as
+30 December will, without posting to the group or using up the real post. It is not in
+`/help`, because it gives the album away.
+
 ### The keepalive also starts the new season
 
 It was added because a Supabase Free project paused after a week without queries and

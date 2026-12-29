@@ -54,7 +54,7 @@ import {
   timeVoteTooDark,
 } from "./night-poll";
 import type { FantasyDeps } from "./fantasy-services";
-import { handleYearAction, type YearDeps } from "./year-review-handler";
+import { handleYearAction, rehearseYear, type YearDeps } from "./year-review-handler";
 import { captionFor, sendIllustrated, type Illustration } from "./illustrate";
 import type { PictureDeps } from "./pictures";
 import {
@@ -405,6 +405,18 @@ async function handleCommand(
     case "name":
     case "emoji":
       await handleIdentity(ctx, message, command, text);
+      return;
+
+    // Left out of /help on purpose: it gives the end-of-year album away. In the group it
+    // falls through to silence, like any other command that is not ours.
+    case "rehearse":
+      if (message.chat.type === "private" && ctx.years && ctx.pictures) {
+        await rehearseYear(
+          { client: ctx.client, years: ctx.years, pictures: ctx.pictures },
+          message.chat.id,
+          ctx.now,
+        );
+      }
       return;
 
     default:
